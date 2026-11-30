@@ -12,7 +12,8 @@ import {
   query,
   orderBy,
   limit,
-  startAfter
+  startAfter,
+  writeBatch
 } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 const wishlistContainer =
@@ -36,6 +37,8 @@ const privacyMsg =
 const shareBtn =
   document.getElementById("share-button");
 
+const categoryBackBtn = document.getElementById("category-button");
+
 const usernameCache = new Map();
 
 const pageSize = 10;
@@ -47,6 +50,7 @@ let isOwner = false;
 
 const params = new URLSearchParams(window.location.search);
 const viewedUid = params.get("user");
+const categoryId = params.get("category");
 
 if(wishlistForm) {
   wishlistForm.addEventListener("submit", async (e) => {
@@ -126,13 +130,13 @@ if(wishlistForm) {
             addedDate: serverTimestamp()
           }
 
-          const wishlistItemRef = collection(db, "users", user.uid, "wishlist");
+          const wishlistItemRef = getWishlistCollection(user.uid);
           const docRef = await addDoc(wishlistItemRef, itemData);
           console.log("Item added to wishlist");
 
           itemData.id = docRef.id;
 
-          const newItem = createWishlistItem(itemData, itemData.id);
+          const newItem = createWishlistItem(itemData, itemData.id, user.uid);
           const newCard = newItem.querySelector(".wishlist-card");
           
           wishlistContainer.appendChild(newItem);
@@ -152,43 +156,88 @@ if(wishlistForm) {
   });
 }
 
+
 function createWishlistItem(itemData, itemDataid, vieweduid) {
-  const template = document.getElementById("wishlist-template");
-  const newItem = template.content.cloneNode(true);
-  newItem.querySelector(".wishlist-card").dataset.id = itemDataid;
-  const receivedCheckbox = newItem.querySelector(".received-checkbox");
-  const deleteButton = newItem.querySelector(".deleteBtn");
-  const reserveButton = newItem.querySelector(".reserveBtn");
-  const reservedMessage = newItem.querySelector(".reservedMsg");
-  const editButton = newItem.querySelector(".editBtn");
-  deleteButton.hidden = !isOwner; // Hide delete button if not the owner
-  editButton.hidden = !isOwner; // Hide edit button if not the owner
-  newItem.querySelector(".wishlist-card h3 a").textContent = itemData.name;
-  newItem.querySelector(".wishlist-card h3 a").href = itemData.link;
-  newItem.querySelector(".wishlist-card h3 a").target = "_blank";
-  newItem.querySelector(".wishlist-card h3 a").rel = "noopener noreferrer";
-  newItem.querySelector(".desc").textContent = `Description/Specification: ${itemData.description || "N/A"}`;
-  newItem.querySelector(".priority").textContent = `Priority level: ${itemData.priority}`;
-  newItem.querySelector(".date").textContent = `Added: ${toJsDate(itemData.addedDate).toLocaleDateString()}`;
-  newItem.querySelector(".received-checkbox").checked = itemData.received;
-  receivedCheckbox.disabled = !isOwner;
-  reservedMessage.hidden = isOwner || itemData.reservedBy === null || itemData.received;
+    const template = document.getElementById("wishlist-template");
+    const newItem = template.content.cloneNode(true);
 
-  const reserveOwner = itemData.reservedBy === auth.currentUser.uid;
-  const isReserved = itemData.reservedBy != null;
-  const canReserve = !isOwner && (!isReserved || reserveOwner);
-  reserveButton.hidden = (!canReserve || itemData.received);
-  reserveButton.textContent = reserveOwner ? "Cancel Reservation" : "Reserve";
-  if(reserveOwner){
-  reservedMessage.textContent = "You have reserved this item to gift.";
-  }
+    const card = newItem.querySelector(".wishlist-card");
+    const itemLink = card.querySelector("h3 a");
+    const receivedCheckbox = newItem.querySelector(".received-checkbox");
+    const deleteButton = newItem.querySelector(".deleteBtn");
+    const reserveButton = newItem.querySelector(".reserveBtn");
+    const reservedMessage = newItem.querySelector(".reservedMsg");
+    const editButton = newItem.querySelector(".editBtn");
+    const copyButton = newItem.querySelector(".copyBtn");
+    const moveButton = newItem.querySelector(".moveBtn");
 
-  checkboxUpdate(receivedCheckbox,itemDataid);
-  deleteItem(deleteButton, itemDataid);
-  reserveItem(reserveButton, itemData, itemDataid, vieweduid, reservedMessage);
-  updateWishlistItem(editButton, itemDataid, itemData);
-  return newItem;
+    const currentUserId = auth.currentUser?.uid;
+    const isReserved = itemData.reservedBy != null;
+    const reserveOwner = itemData.reservedBy === currentUserId;
+    const canReserve = !isOwner && (!isReserved || reserveOwner);
+    copyButton.hidden = !isOwner;
+    moveButton.hidden = !isOwner;
+
+    // Set item information
+    card.dataset.id = itemDataid;
+
+    itemLink.textContent = itemData.name;
+    itemLink.href = itemData.link;
+    itemLink.target = "_blank";
+    itemLink.rel = "noopener noreferrer";
+
+    card.querySelector(".desc").textContent =
+        `Description/Specification: ${itemData.description || "N/A"}`;
+
+    card.querySelector(".priority").textContent =
+        `Priority level: ${itemData.priority}`;
+
+    card.querySelector(".date").textContent =
+        `Added: ${toJsDate(itemData.addedDate).toLocaleDateString()}`;
+
+    // Received status
+    receivedCheckbox.checked = !!itemData.received;
+    receivedCheckbox.disabled = !isOwner;
+
+    // Owner-only controls
+    deleteButton.hidden = !isOwner;
+    editButton.hidden = !isOwner;
+
+    // Reservation status
+    reservedMessage.hidden =
+        isOwner || !isReserved || itemData.received;
+
+    reservedMessage.textContent = reserveOwner
+        ? "You have reserved this item to gift."
+        : "";
+
+    reserveButton.hidden = !canReserve || itemData.received;
+    reserveButton.textContent = reserveOwner
+        ? "Cancel Reservation"
+        : "Reserve";
+
+    // Attach existing event handlers
+    checkboxUpdate(receivedCheckbox, itemDataid);
+    deleteItem(deleteButton, itemDataid);
+    reserveItem(
+        reserveButton,
+        itemData,
+        itemDataid,
+        vieweduid,
+        reservedMessage
+    );
+    updateWishlistItem(editButton, itemDataid, itemData);
+
+    copyButton.addEventListener("click", () => {
+        transferWishlistItem(itemData, itemDataid, vieweduid, true);
+    });
+
+    moveButton.addEventListener("click", () => {
+        transferWishlistItem(itemData, itemDataid, vieweduid, false);
+    });
+    return newItem;
 }
+
 
 export async function loadWishlist(uid) {
 
@@ -206,7 +255,7 @@ export async function loadWishlist(uid) {
 
 async function loadWishlistPage(uid) {
 
-  const wishlistRef = collection(db, "users", uid, "wishlist");
+  const wishlistRef = getWishlistCollection(uid);
 
   let wishlistQuery;
 
@@ -238,7 +287,6 @@ async function loadWishlistPage(uid) {
     const newItem = createWishlistItem(itemData, itemData.id, uid);
     wishlistContainer.appendChild(newItem);
   });
-
   
   lastVisible = snapshot.docs[snapshot.docs.length - 1] || null;
 
@@ -268,6 +316,13 @@ if(shareBtn) {
   });
 }
 
+if(categoryBackBtn) {
+  categoryBackBtn.addEventListener("click", async () => {
+        window.location.href =
+            `categories.html?user=${viewedUid}&category=${categoryId}`;
+    });
+}
+
 function toJsDate(timestamp) {
     if (!timestamp?.seconds) {
     return new Date(); // temporary fallback
@@ -280,13 +335,7 @@ function toJsDate(timestamp) {
 
 async function checkboxUpdate(receivedCheckbox,itemDataid) {
     receivedCheckbox.addEventListener("change", async () => {
-    const wishlistItemRef = doc(
-      db,
-      "users",
-      auth.currentUser.uid,
-      "wishlist",
-      itemDataid
-    );
+    const wishlistItemRef = getWishlistItemRef(auth.currentUser.uid, itemDataid);
 
     console.log("Updating:", itemDataid);
 
@@ -299,13 +348,7 @@ async function checkboxUpdate(receivedCheckbox,itemDataid) {
 
 async function deleteItem(deleteBtn, itemDataid) {
   deleteBtn.addEventListener("click", async () => {
-    const wishlistItemRef = doc(
-      db,
-      "users",
-      auth.currentUser.uid,
-      "wishlist",
-      itemDataid
-    );
+    const wishlistItemRef = getWishlistItemRef(auth.currentUser.uid, itemDataid);
 
     await deleteDoc(wishlistItemRef);
     deleteBtn.closest(".wishlist-card").remove();
@@ -337,13 +380,7 @@ async function shareWishlist(uid) {
 async function reserveItem(reserveBtn, itemData, itemDataid, viewedUid, reservedMsg) {
   reserveBtn.addEventListener("click", async () => {
 
-    const wishlistItemRef = doc(
-      db,
-      "users",
-      viewedUid,
-      "wishlist",
-      itemDataid
-    );
+    const wishlistItemRef = getWishlistItemRef(viewedUid, itemDataid);
 
     // Nobody has reserved it yet
     if (itemData.reservedBy == null) {
@@ -368,7 +405,7 @@ async function reserveItem(reserveBtn, itemData, itemDataid, viewedUid, reserved
   });
 }
 
-async function getUsername(uid) {
+export async function getUsername(uid) {
 
   if (usernameCache.has(uid)) {
     return usernameCache.get(uid);
@@ -401,6 +438,145 @@ async function updateWishlistItem(editBtn,itemDataid, itemData) {
     });
   });
 }
+
+function getWishlistCollection(uid) {
+
+    if (categoryId) {
+        return collection(
+            db,
+            "users",
+            uid,
+            "wishlists",
+            categoryId,
+            "items"
+        );
+    }
+
+    return collection(
+        db,
+        "users",
+        uid,
+        "wishlist"
+    );
+}
+
+function getWishlistItemRef(uid, itemId) {
+
+    if (categoryId) {
+        return doc(
+            db,
+            "users",
+            uid,
+            "wishlists",
+            categoryId,
+            "items",
+            itemId
+        );
+    }
+
+    return doc(
+        db,
+        "users",
+        uid,
+        "wishlist",
+        itemId
+    );
+}
+
+
+async function transferWishlistItem(itemData, itemDataid, vieweduid, isCopy) {
+    const user = auth.currentUser;
+
+    if (!user || user.uid !== vieweduid) {
+        alert("You can only manage your own wishlist items.");
+        return;
+    }
+
+    try {
+        // Get the user's categories
+        const categoriesRef = collection(
+            db,
+            "users",
+            user.uid,
+            "wishlists"
+        );
+
+        const categorySnapshot = await getDocs(categoriesRef);
+
+        // Exclude the category the item currently belongs to
+        const categories = categorySnapshot.docs.filter(
+            category => category.id !== categoryId
+        );
+
+        if (categories.length === 0) {
+            alert("You don't have another category to transfer this item to.");
+            return;
+        }
+
+        // Display available categories
+        const categoryList = categories.map((category, index) => {
+            return `${index + 1}. ${category.data().name}`;
+        }).join("\n");
+
+        const choice = prompt(
+            `Choose a destination category:\n\n${categoryList}\n\nEnter its number:`
+        );
+
+        if (choice === null) return;
+
+        const selectedIndex = Number(choice) - 1;
+
+        if (
+            !Number.isInteger(selectedIndex) ||
+            selectedIndex < 0 ||
+            selectedIndex >= categories.length
+        ) {
+            alert("Invalid category selection.");
+            return;
+        }
+
+        const destinationId = categories[selectedIndex].id;
+
+        // Get the source and destination references
+        const sourceRef = getWishlistItemRef(vieweduid, itemDataid);
+
+        const destinationCollection = collection(
+            db,
+            "users",
+            user.uid,
+            "wishlists",
+            destinationId,
+            "items"
+        );
+
+        // Generate a new document ID
+        const destinationRef = doc(destinationCollection);
+
+        // Copy or move the item
+        const batch = writeBatch(db);
+
+        batch.set(destinationRef, itemData);
+
+        if (!isCopy) {
+            batch.delete(sourceRef);
+        }
+
+        await batch.commit();
+
+        alert(
+            isCopy
+                ? "Item successfully copied!"
+                : "Item successfully moved!"
+        );
+
+        await loadWishlist(vieweduid);
+
+    } catch (error) {
+        console.error("Error transferring wishlist item:", error);
+        alert("Something went wrong while transferring the item.");
+    }
+}
+
 
 export function setWishlistOwner(owner) {
   isOwner = owner;

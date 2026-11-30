@@ -3,7 +3,9 @@ import "./ui.js";
 import "./auth.js";
 import "./profile.js";
 import "./wishlist.js";
+import "./category.js";
 import { loadWishlist, setWishlistOwner } from "./wishlist.js";
+import { loadCategories } from "./category.js";
 
 import {
   doc,
@@ -37,6 +39,10 @@ const getStartedHeader = document.getElementById("get-started-header");
 const aside = document.getElementById("aside");
 const privacyBtn = document.getElementById("privacy-button");
 const privacyMsg = document.getElementById("privacy-message");
+const categoryContainer = document.getElementById("categories-container");
+const backCategoryBtn = document.getElementById("category-button");
+const categoryFormContainter = document.getElementById("create-category");
+
 let isOwner = false;
 
 const params = new URLSearchParams(window.location.search);
@@ -68,6 +74,10 @@ onAuthStateChanged(auth, async (user) => {
         getStartedLinks.explore.hidden = !loggedIn;
         getStartedLinks.rules.hidden = !loggedIn;
     }
+    if(categoryContainer){
+      categoryContainer.hidden = !loggedIn;
+      loggedout.hidden = loggedIn;
+    }
 
 
 
@@ -96,9 +106,15 @@ onAuthStateChanged(auth, async (user) => {
 
       if (!owner) {
         wishlistFormContainer.hidden = true;
-        aside.style.display = "none";
-
+        backCategoryBtn.classList.add("large-btn");
       }
     }
-
+    if(categoryContainer){
+      loadCategories(uidToLoad);
+      
+      if(!owner) {
+        categoryFormContainter.hidden = true;
+        aside.style.display = "none";
+      }
+    }
 });

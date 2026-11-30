@@ -13,7 +13,7 @@ function createProfileCard(user, uid) {
     const clone = template.content.cloneNode(true);
 
     clone.querySelector(".profile-name").textContent = user.username + "'s Wishlist";
-    clone.querySelector(".card-link").href = `wishlist.html?user=${uid}`;
+    clone.querySelector(".card-link").href = `categories.html?user=${uid}`;
 
     return clone;
 }

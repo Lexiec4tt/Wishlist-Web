@@ -102,14 +102,14 @@ main {
 	width: min(18rem, 90vw);
 }
 
-.wishlist-card {
+.wishlist-card, .card {
 	display: flex;
 	flex-direction: column;
 	gap: 0.5rem;
 }
 
 .card button, .wishlist-card button, #loadMoreBtn, #wishlist-form button, 
-#privacy-button, #share-button, #signup-form button, #login-form button {
+#privacy-button, #share-button, #signup-form button, #login-form button, #category-button {
 	font-family: "Fredoka", sans-serif;
 	max-width: 50%;
 	min-height: 2rem;
@@ -126,8 +126,8 @@ main {
 	max-width: 100%;
 }
 
-.card button:hover, #loadMoreBtn:hover, #wishlist-form button:hover,
- #privacy-button:hover, #signup-form button:hover, #login-form button:hover, .wishlist-card button:hover {
+.card button:hover, #loadMoreBtn:hover, #wishlist-form button:hover, #share-button:hover,
+ #privacy-button:hover, #signup-form button:hover, #login-form button:hover, .wishlist-card button:hover, #category-button:hover {
 	background-color: var(--button-hover-color);
 }
 
@@ -141,7 +141,7 @@ main {
 }
 
 
-.profile-card {
+.profile-card, .category-card {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
@@ -244,7 +244,7 @@ nav a {
 	margin-right: 0.5rem;
 }
 
-#login-form, #wishlist-form, #signup-form{
+#login-form, #wishlist-form,#category-form, #signup-form{
 	display: flex;
 	flex-direction: column;
 	line-height: 1.5rem;
@@ -255,8 +255,8 @@ nav a {
 	width: 100%;
 }
 
-#wishlist-form input, #signup-form input, #login-form input, #wishlist-form select, #wishlist-form textarea,	 
-#wishlist-form button, #signup-form button, #login-form button {
+#wishlist-form input, #signup-form input, #login-form input, #category-form input, #wishlist-form select, #wishlist-form textarea,	 
+#wishlist-form button, #signup-form button, #login-form button, #category-form button {
 	margin-bottom: 0.5rem;
 	padding: 0.25rem;
 	border-radius: 5px;
@@ -373,6 +373,7 @@ text-area{
 
     /* Card containers */
     #wishlist-container,
+	#category-container,
     #get-started-container,
     #explore-container {
         flex-direction: column;
