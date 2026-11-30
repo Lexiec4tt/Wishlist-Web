@@ -6,6 +6,7 @@ import "./wishlist.js";
 import "./category.js";
 import { loadWishlist, setWishlistOwner } from "./wishlist.js";
 import { loadCategories } from "./category.js";
+import { loadProfiles } from "./profile.js";
 
 import {
   doc,
@@ -22,7 +23,6 @@ import {
 const signupForm = document.getElementById("signup-form");
 const loginForm = document.getElementById("login-form");
 const loginSection = document.getElementById("login");
-const recentlyAddedSection = document.querySelector(".recently-added");
 const loggedout = document.getElementById("logged-out");
 const wishlistContainer = document.getElementById("wishlist-container");
 const wishlistFormContainer = document.getElementById("wishlist-edit");
@@ -35,6 +35,7 @@ const getStartedLinks = { wishlist: document.getElementById("wishlistCard"),
   explore: document.getElementById("exploreCard"),
   rules: document.getElementById("guidelines")
  }
+const getStartedContainer = document.getElementById("get-started-container");
 const getStartedHeader = document.getElementById("get-started-header");
 const aside = document.getElementById("aside");
 const privacyBtn = document.getElementById("privacy-button");
@@ -69,11 +70,22 @@ onAuthStateChanged(auth, async (user) => {
 
     if (loginSection) {
         loginSection.hidden = loggedIn;
-        getStartedHeader.hidden = !loggedIn;
-        getStartedLinks.wishlist.hidden = !loggedIn;
-        getStartedLinks.explore.hidden = !loggedIn;
-        getStartedLinks.rules.hidden = !loggedIn;
     }
+
+    if (getStartedHeader) {
+        getStartedHeader.hidden = !loggedIn;
+    }
+
+    if (getStartedContainer) {
+        getStartedContainer.hidden = !loggedIn;
+    }
+
+    Object.values(getStartedLinks).forEach(link => {
+        if (link) {
+            link.hidden = !loggedIn;
+        }
+    });
+
     if(categoryContainer){
       categoryContainer.hidden = !loggedIn;
       loggedout.hidden = loggedIn;
@@ -117,4 +129,8 @@ onAuthStateChanged(auth, async (user) => {
         aside.style.display = "none";
       }
     }
+    if (profileContainer) {
+    loadProfiles();
+
+  }
 });

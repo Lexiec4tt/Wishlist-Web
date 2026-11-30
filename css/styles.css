@@ -42,6 +42,10 @@ body {
 	margin: 0;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 #main-header {
 	background-color: var(--header-bg-color);
 	height: 4.25rem;

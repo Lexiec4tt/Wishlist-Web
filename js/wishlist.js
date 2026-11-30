@@ -555,7 +555,10 @@ async function transferWishlistItem(itemData, itemDataid, vieweduid, isCopy) {
         // Copy or move the item
         const batch = writeBatch(db);
 
-        batch.set(destinationRef, itemData);
+        batch.set(destinationRef, {
+            ...itemData,
+            reservedBy: null
+        });
 
         if (!isCopy) {
             batch.delete(sourceRef);
