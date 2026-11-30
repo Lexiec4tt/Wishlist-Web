@@ -83,13 +83,7 @@ if(wishlistForm) {
 
         if (editingItemId) {
 
-            const itemRef = doc(
-                db,
-                "users",
-                user.uid,
-                "wishlist",
-                editingItemId
-            );
+            const itemRef =  getWishlistItemRef(user.uid, editingItemId);
 
             await updateDoc(itemRef, {
                 name: itemName,
