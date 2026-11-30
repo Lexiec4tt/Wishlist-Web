@@ -294,7 +294,7 @@ a {
 	padding: 0 1rem;
 }
 
-#wishlist-container, #get-started-container {
+#wishlist-container, #get-started-container, #categories-container {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
